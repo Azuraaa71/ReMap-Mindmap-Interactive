@@ -128,14 +128,23 @@ function renderNodes(visible) {
       if (e.button !== 0 || e.isPrimary === false) return;
       e.stopPropagation();
 
-      // Update selection without rebuilding the node DOM.
+    // Update only the previously selected and current node.
+    const previousSelectedId = selectedId;
+
+    if (previousSelectedId !== id) {
+      if (previousSelectedId) {
+        const previousElement = nodesLayer.querySelector(
+          `[data-id="${previousSelectedId}"]`
+        );
+
+        previousElement?.classList.remove('selected');
+      }
+
       selectedId = id;
+      el.classList.add('selected');
+    }
 
-      nodesLayer.querySelectorAll('.node-card').forEach(card => {
-        card.classList.toggle('selected', card.dataset.id === id);
-      });
-
-      renderToolbar();
+    renderToolbar();
 
       // Capture the pointer before starting the drag state.
       try {
