@@ -37,27 +37,58 @@ helpModal.addEventListener('click', e => { if (e.target === helpModal) helpModal
 editModal.addEventListener('click', e => { if (e.target === editModal) closeEditModal(); });
 
 // Pan & Zoom on Viewport
+let panPointerId = null;
+
+function finishPanning(pointerId) {
+  if (!isPanning || panPointerId !== pointerId) return;
+
+  isPanning = false;
+  panPointerId = null;
+  viewport.style.cursor = 'default';
+}
+
 viewport.addEventListener('pointerdown', e => {
-  if (e.target !== viewport && e.target !== world && e.target !== edgesSvg) return;
+  if (e.button !== 0 || e.isPrimary === false) return;
+
+  if (e.target !== viewport && e.target !== world && e.target !== edgesSvg) {
+    return;
+  }
+
+  try {
+    viewport.setPointerCapture(e.pointerId);
+  } catch (error) {
+    console.warn('Canvas pointer capture failed:', error);
+    return;
+  }
+
+  panPointerId = e.pointerId;
   isPanning = true;
   panStart = { x: e.clientX - view.x, y: e.clientY - view.y };
+
   viewport.style.cursor = 'grabbing';
   templateDropdown.classList.add('hidden');
   exportDropdown.classList.add('hidden');
 });
 
-window.addEventListener('pointermove', e => {
-  if (!isPanning) return;
+viewport.addEventListener('pointermove', e => {
+  if (!isPanning || panPointerId !== e.pointerId) return;
+
   view.x = e.clientX - panStart.x;
   view.y = e.clientY - panStart.y;
+
   applyTransform();
 });
 
-window.addEventListener('pointerup', () => {
-  if (isPanning) {
-    isPanning = false;
-    viewport.style.cursor = 'default';
-  }
+viewport.addEventListener('pointerup', e => {
+  finishPanning(e.pointerId);
+});
+
+viewport.addEventListener('pointercancel', e => {
+  finishPanning(e.pointerId);
+});
+
+viewport.addEventListener('lostpointercapture', e => {
+  finishPanning(e.pointerId);
 });
 
 viewport.addEventListener('wheel', e => {

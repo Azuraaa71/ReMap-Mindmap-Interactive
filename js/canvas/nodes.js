@@ -1,5 +1,39 @@
 function renderNodes(visible) {
   nodesLayer.innerHTML = '';
+
+  function finishNodeDrag(id, pointerId, cancelled = false) {
+    const active = draggingNode;
+
+    if (
+      !active ||
+      active.id !== id ||
+      active.pointerId !== pointerId
+    ) return;
+
+    const currentNode = state.nodes[id];
+
+    if (currentNode && cancelled) {
+      currentNode.x = active.origX;
+      currentNode.y = active.origY;
+
+      const element = nodesLayer.querySelector(
+        `[data-id="${id}"]`
+      );
+
+      if (element) {
+        element.style.left = currentNode.x + 'px';
+        element.style.top = currentNode.y + 'px';
+      }
+
+      renderEdges(visible);
+    } else if (currentNode && dragMoved) {
+      pushHistory();
+    }
+
+    draggingNode = null;
+    dragMoved = false;
+  }
+
   visible.forEach(id => {
     const node = state.nodes[id];
     const isRoot = id === state.rootId;
@@ -91,8 +125,9 @@ function renderNodes(visible) {
 
     // Pointer drag & select
     el.addEventListener('pointerdown', e => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || e.isPrimary === false) return;
       e.stopPropagation();
+
       // Update selection without rebuilding the node DOM.
       selectedId = id;
 
@@ -102,38 +137,61 @@ function renderNodes(visible) {
 
       renderToolbar();
 
+      // Capture the pointer before starting the drag state.
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch (error) {
+        console.warn('Node pointer capture failed:', error);
+        return;
+      }
+
       draggingNode = {
         id,
+        pointerId: e.pointerId,
         startX: e.clientX,
         startY: e.clientY,
         origX: node.x,
         origY: node.y
       };
+
       dragMoved = false;
-      el.setPointerCapture(e.pointerId);
     });
 
     el.addEventListener('pointermove', e => {
-      if (!draggingNode || draggingNode.id !== id) return;
+      if (
+        !draggingNode ||
+        draggingNode.id !== id ||
+        draggingNode.pointerId !== e.pointerId
+      ) return;
+
       const dx = (e.clientX - draggingNode.startX) / view.scale;
       const dy = (e.clientY - draggingNode.startY) / view.scale;
-      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        dragMoved = true;
+      }
+
       if (dragMoved) {
         node.x = Math.round(draggingNode.origX + dx);
         node.y = Math.round(draggingNode.origY + dy);
+
         el.style.left = node.x + 'px';
         el.style.top = node.y + 'px';
+
         renderEdges(visible);
       }
     });
 
     el.addEventListener('pointerup', e => {
-      if (draggingNode && draggingNode.id === id) {
-        if (dragMoved) {
-          pushHistory();
-        }
-        draggingNode = null;
-      }
+      finishNodeDrag(id, e.pointerId);
+    });
+
+    el.addEventListener('pointercancel', e => {
+      finishNodeDrag(id, e.pointerId, true);
+    });
+
+    el.addEventListener('lostpointercapture', e => {
+      finishNodeDrag(id, e.pointerId, true);
     });
 
     el.addEventListener('dblclick', e => {
