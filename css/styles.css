@@ -1,0 +1,51 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+  user-select: none;
+}
+.dot-grid {
+  background-color: #f8fafc;
+  background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
+}
+.node-card {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  cursor: grab;
+  touch-action: none;
+}
+.node-card:active {
+  cursor: grabbing;
+}
+.node-card.selected {
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.28), 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+}
+.node-card.search-match {
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.55), 0 10px 25px -5px rgba(245, 158, 11, 0.25);
+}
+.node-card.search-dim {
+  opacity: 0.35;
+}
+.edge-path {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-width 0.15s ease, opacity 0.15s ease;
+}
+#inline-editor {
+  user-select: text;
+}
+.toast-enter {
+  animation: toastSlide 0.22s ease-out forwards;
+}
+@keyframes toastSlide {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
